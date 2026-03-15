@@ -1,0 +1,92 @@
+# OOP Banking System
+
+A clean, testable mini banking backend built in Python demonstrating core Object-Oriented Programming principles.
+
+---
+
+## Project Structure
+
+```
+oop-banking-system/
+├── src/
+│   ├── __init__.py
+│   ├── models.py       # Account, SavingsAccount, CurrentAccount
+│   └── services.py     # Bank (account registry + transactions)
+├── tests/
+│   ├── __init__.py
+│   └── test_banking.py # 20 unit tests
+├── cli.py              # Interactive menu (no business logic here)
+└── README.md
+```
+
+---
+
+## OOP Concepts Applied
+
+| Concept | Where |
+|---|---|
+| **Encapsulation** | `__balance` is private; only changed via `deposit`, `withdraw`, `_set_balance` |
+| **Abstraction** | `Account` is an ABC; `withdraw()` is abstract — subclasses must implement it |
+| **Inheritance** | `SavingsAccount` and `CurrentAccount` both extend `Account` |
+| **Polymorphism** | `withdraw()` behaves differently per account type (method overriding) |
+| **Single Responsibility** | `Bank` manages accounts; `Account` manages money rules; `cli.py` handles I/O |
+| **Defensive Programming** | All amounts validated; transfer is atomic; clear error messages |
+
+---
+
+## Business Rules
+
+- Amounts must be strictly positive (> 0).
+- `SavingsAccount`: balance may never go below 0.
+- `CurrentAccount`: balance may go negative down to `-overdraft_limit`.
+- Transfers are **atomic**: if withdrawal fails, the deposit never happens.
+- Every operation records a `(iso_date, type, amount, balance_after)` transaction tuple.
+- Transfers between the same account are rejected.
+
+---
+
+## How to Run the CLI
+
+```bash
+# From the project root
+python cli.py
+```
+
+The menu lets you open accounts, deposit, withdraw, transfer, and view statements.
+
+---
+
+## How to Run the Tests
+
+```bash
+# From the project root
+python -m unittest discover tests/ -v
+```
+
+**20 tests** covering:
+- Deposit validation (positive amounts only)
+- Transaction history recording
+- Savings overdraft rejection
+- Savings exact-balance withdrawal allowed
+- Current account overdraft within limit
+- Current account overdraft at exact limit
+- Current account overdraft exceeded rejection
+- Atomic transfer success
+- Atomic transfer failure (receiver balance unchanged)
+- Same-account transfer rejection
+- Negative transfer rejection
+- History grows after each operation
+- Statement returns a copy (mutation-safe)
+- Bank duplicate account ID rejection
+- Bank missing account KeyError
+- Bank-level transfer updates both accounts
+
+---
+
+## Design Decisions
+
+- **`Account` is abstract** (ABC + `@abstractmethod`) rather than raising `NotImplementedError` manually, making the contract explicit.
+- **`__balance` is name-mangled** (truly private in Python), with a protected `_set_balance()` helper so subclasses can update it without exposing it publicly.
+- **`transfer()` is on `Account`**, not `Bank`, so transfers work regardless of whether accounts belong to the same bank.
+- **`_record()` is called after `_set_balance()`** so the stored `balance_after` always reflects the true post-transaction balance.
+- **No `print()` in `src/`** — business logic raises exceptions; the CLI catches and displays them.
